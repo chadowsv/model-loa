@@ -36,6 +36,3 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Configuracion propia del repositorio (reglas + allowlist).
           GITLEAKS_CONFIG: .gitleaks.toml
-          # Solo es obligatorio para repositorios de organizaciones.
-          # Para cuentas personales se puede omitir.
-          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
