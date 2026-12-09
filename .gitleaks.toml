@@ -1,0 +1,70 @@
+# Configuracion de Gitleaks para el Proyecto Integrador - Modelo LOA
+#
+# Extiende las reglas por defecto de Gitleaks (mas de 150 detectores de
+# secretos: AWS, GCP, Azure, GitHub, Slack, Stripe, claves privadas, etc.)
+# y agrega excepciones para los falsos positivos tipicos de este repositorio:
+# notebooks con salidas de imagenes, datasets y documentos binarios.
+#
+# Se usa la tabla [allowlist] (no [[allowlists]]) para mantener compatibilidad
+# con la version de Gitleaks que instala gitleaks-action (8.24.x).
+
+title = "Gitleaks - Proyecto Integrador Modelo LOA"
+
+[extend]
+useDefault = true
+
+# ---------------------------------------------------------------------------
+# Allowlist global
+# ---------------------------------------------------------------------------
+[allowlist]
+description = "Artefactos generados, binarios y placeholders que no son secretos"
+
+# Rutas que nunca contienen credenciales reales.
+paths = [
+  # El propio archivo de configuracion (sus regex pueden auto-detectarse).
+  '''^\.gitleaks\.toml$''',
+  # Los workflows solo referencian ${{ secrets.* }}, nunca valores.
+  '''^\.github/workflows/''',
+  # Dependencias fijadas; si se usa --hash son hashes sha256, no secretos.
+  '''(^|/)requirements\.txt$''',
+  # Documentos y binarios (PDF, Word, Excel, imagenes, comprimidos, modelos).
+  '''\.(pdf|docx|doc|xlsx|pptx|png|jpe?g|gif|svg|ico|zip|gz|tar|tgz|pkl|joblib|h5|keras|pt|onnx|pbix)$''',
+  # Resultados generados por los notebooks.
+  '''\.csv(\.gz)?$''',
+]
+
+# Valores de ejemplo/documentacion que disparan reglas genericas.
+# regexTarget = "match" evalua el texto completo del hallazgo.
+regexTarget = "match"
+regexes = [
+  '''(?i)(example|sample|dummy|placeholder|changeme|change[_-]?me)''',
+  '''(?i)your[_-]?(api[_-]?key|api[_-]?secret|secret|token|password|passwd)''',
+  '''(?i)\b(xxx+|todo|tbd|fixme)\b''',
+  # Salidas de imagenes embebidas en notebooks (data:image/png;base64,...).
+  '''data:image/[a-z0-9.+-]+;base64,''',
+  # Marcadores de plantilla tipo <TOKEN>, ${VAR}, {{ var }}.
+  '''<[A-Za-z0-9_-]{1,30}>''',
+]
+
+# Fragmentos que, si aparecen dentro del secreto extraido, indican un valor
+# de prueba y no una credencial real.
+stopwords = [
+  "example",
+  "sample",
+  "dummy",
+  "placeholder",
+  "changeme",
+  "localhost",
+  "127.0.0.1",
+  "your_",
+  "your-",
+]
+
+# ---------------------------------------------------------------------------
+# Notas de uso
+# ---------------------------------------------------------------------------
+# - Para marcar una linea concreta:        agregar el comentario `gitleaks:allow`
+# - Para ignorar un hallazgo puntual:       `echo <fingerprint> >> .gitleaksignore`
+# - Para revisar localmente antes del push: `gitleaks detect --source . -v`
+# - Si un nuevo falso positivo es recurrente, agregar su patron en `paths` o
+#   `regexes` de la seccion [allowlist] con un comentario que lo justifique.
